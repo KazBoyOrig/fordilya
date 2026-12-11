@@ -747,12 +747,13 @@ Use case: photorealistic-natural. Asset type: full-screen horizontal widescreen 
       { title: 'То, что ты — это ты', text: 'Мне дорого столько всего в тебе, что для этого не хватило бы и целого неба. И как же здорово, что ты есть в моей жизни.' },
     ];
 
-    const points = [
-      { x: .21, y: .45, size: 19 }, { x: .35, y: .28, size: 16 },
-      { x: .58, y: .17, size: 23 }, { x: .78, y: .31, size: 19 },
-      { x: .82, y: .53, size: 23 }, { x: .56, y: .50, size: 17 },
-      { x: .43, y: .69, size: 16 }, { x: .64, y: .81, size: 21 },
+    const arms = [
+      [{ x: -.32, y: 0, size: 19 }, { x: -.32, y: -.32, size: 16 }],
+      [{ x: 0, y: -.32, size: 23 }, { x: .32, y: -.32, size: 19 }],
+      [{ x: .32, y: 0, size: 23 }, { x: .32, y: .32, size: 17 }],
+      [{ x: 0, y: .32, size: 16 }, { x: -.32, y: .32, size: 21 }],
     ];
+    const points = arms.flat();
 
     const storageKey = 'personal-universe-opened-v1';
     let saved = [];
@@ -779,8 +780,6 @@ Use case: photorealistic-natural. Asset type: full-screen horizontal widescreen 
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'star';
-      button.style.setProperty('--x', `${point.x * 100}%`);
-      button.style.setProperty('--y', `${point.y * 100}%`);
       button.style.setProperty('--size', `${point.size}px`);
       button.innerHTML = '<span class="spark" aria-hidden="true"></span>';
       button.addEventListener('click', () => readStar(index));
@@ -791,8 +790,6 @@ Use case: photorealistic-natural. Asset type: full-screen horizontal widescreen 
     const hint = document.createElement('span');
     hint.className = 'star-hint';
     hint.setAttribute('aria-hidden', 'true');
-    hint.style.setProperty('--x', `${points[0].x * 100}%`);
-    hint.style.setProperty('--y', `${points[0].y * 100}%`);
     hint.textContent = 'Начни здесь';
     stars.append(hint);
 
@@ -1006,23 +1003,29 @@ Use case: photorealistic-natural. Asset type: full-screen horizontal widescreen 
     }));
 
     function drawConstellation() {
-      if (!context) return;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const unit = Math.min(width, height);
+      const place = (element, point) => {
+        element.style.setProperty('--x', `${centerX + point.x * unit}px`);
+        element.style.setProperty('--y', `${centerY + point.y * unit}px`);
+      };
+      points.forEach((point, index) => place(starButtons[index], point));
+      place(hint, points[0]);
+
+      if (!context) return;
       const ratio = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-      for (const orbit of [{ scale: 1, alpha: .25 }, { scale: .84, alpha: .15 }, { scale: .66, alpha: .14 }]) {
-        context.beginPath();
-        context.ellipse(width * .52, height * .49, width * .4 * orbit.scale, height * .34 * orbit.scale, -.38, 0, Math.PI * 2);
-        context.strokeStyle = `rgba(209, 177, 255, ${orbit.alpha})`;
-        context.setLineDash(orbit.scale === .84 ? [2, 6] : []);
-        context.stroke();
-      }
+      context.beginPath();
+      context.arc(centerX, centerY, unit * .48, 0, Math.PI * 2);
+      context.strokeStyle = '#d1b1ff2b';
+      context.stroke();
 
-      context.setLineDash([]);
       for (const particle of dust) {
         const x = Math.abs(particle.x) * width;
         const y = Math.abs(particle.y) * height;
@@ -1032,18 +1035,15 @@ Use case: photorealistic-natural. Asset type: full-screen horizontal widescreen 
         context.fill();
       }
 
-      const trace = (indices, color) => {
-        context.beginPath();
-        indices.forEach((index, position) => {
-          const point = points[index];
-          context[position ? 'lineTo' : 'moveTo'](point.x * width, point.y * height);
-        });
-        context.strokeStyle = color;
-        context.stroke();
-      };
-      trace([0, 1, 2, 3, 4, 5, 6, 7], '#d9b9ff9c');
-      context.setLineDash([4, 6]);
-      trace([1, 5, 3], '#c59bed61');
+      context.beginPath();
+      for (const arm of arms) {
+        context.moveTo(centerX, centerY);
+        for (const point of arm) {
+          context.lineTo(centerX + point.x * unit, centerY + point.y * unit);
+        }
+      }
+      context.strokeStyle = '#d9b9ffbf';
+      context.stroke();
     }
 
     new ResizeObserver(() => {
